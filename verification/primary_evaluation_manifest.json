@@ -1,0 +1,11 @@
+{
+  "file": "datatest2.txt",
+  "sha256": "d026d1bd5aeccd4aff4f3b3710d48e40613bd5fc370db7e61bbdcaa50d985095",
+  "posterior_sha256": "b9dff6417a31fcb558438ac237b14b2dc6e1abc67e4c035c6d66157820793b64",
+  "seed": 3929,
+  "threshold": 1000.0,
+  "draws": 1000,
+  "model": "daily-split",
+  "engine": "nuts",
+  "protocol": "Open loop: first CO2 per segment, timestamps, supplied occupancy; rolling: current CO2 plus supplied future occupancy. No parameter updates."
+}

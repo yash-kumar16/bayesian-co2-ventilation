@@ -1,0 +1,2 @@
+# Data provenance
+Original unmodified files from Candanedo, L. M. (2016), Occupancy Detection, UCI Machine Learning Repository, https://doi.org/10.24432/C5X01N. Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). See Candanedo and Feldheim (2016), https://doi.org/10.1016/j.enbuild.2015.11.071. The fitting files are datatest.txt and datatraining.txt; datatest2.txt is used for evaluation only as described in the README. No data changes were made to the included raw files.

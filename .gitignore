@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.nbc
+*.nbi
+.pytest_cache/
+data/
+results/
+synthetic_output/
+synthetic_sampler_check/

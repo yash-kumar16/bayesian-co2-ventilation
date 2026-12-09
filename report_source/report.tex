@@ -1,0 +1,114 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[left=15mm,right=15mm,top=12mm,bottom=13mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,array,graphicx,microtype,xcolor,hyperref,lmodern,fancyhdr,colortbl}
+\definecolor{ink}{HTML}{153A44}\definecolor{pale}{HTML}{EDF3F4}
+\hypersetup{pdftitle={Bayesian CO2 modelling and ventilation},pdfauthor={Yash Kumar},colorlinks=true,urlcolor=blue}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize\color{ink}Yash Kumar | TU Delft PhD assignment 3924}\fancyfoot[R]{\footnotesize\color{ink}\thepage\ / 3}\renewcommand{\headrulewidth}{0pt}
+\setlength{\footskip}{21pt}\setlength{\parindent}{0pt}\setlength{\parskip}{2pt}
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}
+\newcommand{\task}[1]{\par\vspace{3pt}{\Large\bfseries\color{ink}#1}\par\vspace{3pt}}
+\newcommand{\subhead}[1]{\par\vspace{2pt}\noindent\textbf{\color{ink}#1}\par\nopagebreak}
+\newenvironment{tighttable}{\par\vspace{1pt}\noindent\begin{minipage}{\linewidth}\small\centering}{\end{minipage}\par\vspace{1pt}}
+\newcommand{\LN}{\operatorname{LN}}\newcommand{\HN}{\operatorname{HN}}
+\begin{document}
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
+{\LARGE\bfseries\color{ink} Bayesian CO$_2$ modelling and ventilation}\par
+\task{1. Bayesian inference}
+\subhead{Model and data}
+The supplied study by Candanedo and Feldheim (2016) records indoor CO$_2$, temperature, relative humidity, humidity ratio, light and occupancy at approximately one-minute intervals. The Bayesian model is fitted to the first two files, \texttt{datatest.txt} and \texttt{datatraining.txt}, covering 2--10 February 2015. The third file, \texttt{datatest2.txt}, covers 11--18 February. No model parameters are fitted to this file, but it was inspected during development, so its evaluation is not a completely blind test.
+
+The starting equation assumes that air is uniformly mixed throughout the room:
+\[
+\frac{dC}{dt}=\lambda(C_{\rm out}-C)+go(t),\qquad o(t)=\begin{cases}1,&\text{occupied},\\0,&\text{vacant}.\end{cases}
+\]
+Here $C$ and $C_{\rm out}$ are indoor and incoming-air CO$_2$ concentrations in ppm, $t$ is time in hours, $\lambda$ is the air-change rate (h$^{-1}$), and $g$ is CO$_2$ generation during occupancy (ppm/h). Two ventilation rates are considered because door use may affect airflow. The vacant rate is $\lambda_0$ and the occupied rate is $r\lambda_0$, where $r$ is the occupied rate divided by the vacant rate. The paper also reports that CO$_2$ rises faster when a second person arrives, although occupancy remains 1. Generation is therefore allowed to vary between days. For day $j$, let $g_j=g_{\rm pop}e^{\tau_g z_j}$, where $g_{\rm pop}$ is the median daily generation (ppm/h), $\tau_g$ is the standard deviation (SD) of log daily generation and $z_j\sim N(0,1)$.
+
+At reading $i$, let $X_i$ be the underlying concentration, $Y_i$ the measured concentration (both in ppm), $\Delta_i$ the time to the next reading (hours), and $o_i$ the occupancy label. A signed disturbance $U_i$ (ppm/h) represents changes not explained by the physical model. The exact solution over each interval is
+\[
+X_{i+1}=C_{\rm out}+a_i(X_i-C_{\rm out})+h_i(g_j o_i+U_i),\quad
+ a_i=e^{-\lambda_i\Delta_i},\quad h_i=\frac{1-a_i}{\lambda_i},\quad \lambda_i=\lambda_0r^{o_i}.
+\]
+Assume independent disturbances $U_i\sim N(0,\sigma_p^2/\Delta_i)$ and measurement errors $Y_i\mid X_i\sim N(X_i,\sigma_y^2)$. Normal distributions are written using mean and variance. The scale $\sigma_p$ (ppm/$\sqrt{\rm h}$) gives an approximate concentration disturbance SD of $\sigma_p\sqrt{\Delta_i}$, while $\sigma_y$ is the measurement-error SD in ppm.
+\subhead{Data preparation and priors}
+The two fitting files have separate initial concentrations $X_0$ because occupancy during the seven-hour gap is unknown. All 10808 readings are retained. Six readings on 9 February show abrupt rises and reversals while the room was recorded as vacant and dark. A rise of 746 ppm in one minute corresponds to about 54 litres of net CO$_2$ in the room. Since the cause cannot be established, these readings are retained rather than assumed to be sensor faults. A separate fit treating them as missing tests their influence. The 41 readings above the nominal 2000 ppm sensor range are also retained.
+
+LN denotes lognormal (mean and SD of the logarithm), and HN denotes half-normal (scale). The prior spreads are modelling assumptions. Published infiltration and atmospheric CO$_2$ values were consulted retrospectively to check their magnitude.
+\begin{tighttable}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}\toprule
+\rowcolor{pale} Parameter & Prior & Rationale\\\midrule
+$\lambda_0$ (h$^{-1}$) & $\LN(\log0.5,0.9)$ & Grot and Persily report office infiltration of 0.2--0.7 h$^{-1}$. This is not total ventilation; a broad prior is used.\\
+$r$ & $\LN(0,0.5)$ & Median 1 allows either higher or lower occupied rates.\\
+$C_{\rm out}$ (ppm) & $N(420,60^2)$, [250,800] & Truncated normal. NOAA reports atmospheric CO$_2$ near 400 ppm in 2015; incoming air is uncertain.\\
+$g_{\rm pop}$ (ppm/h) & $\LN(\log431,0.7)$ & Persily and de Jonge show that adult rates depend on body size and activity. A nominal 4 mL/s per seated adult (273 K) is assumed; for two adults at 295 K in 72.28 m$^3$, this gives 431 ppm/h.\\
+$\tau_g$, $z_j$ & $\HN(0.6)$, $N(0,1)$ & At $\tau_g=0.6$, one log-scale SD changes generation by a factor of 1.82.\\
+$\sigma_y$ (ppm) & $1+\HN(15)$ & Assumed 1 ppm floor. Sensor accuracy is not the same as random measurement error.\\
+$\sigma_p$ (ppm/$\sqrt{\rm h}$) & $\LN(\log60,1)$ & Allows unexplained changes with median one-minute SD of 7.7 ppm.\\
+$X_0$ (ppm) & $N(700,400^2)$ & Initial-state prior centred at the midpoint of 400 and 1000 ppm, with broad uncertainty.\\\bottomrule
+\end{tabularx}\end{tighttable}
+\subhead{Model selection and convergence}
+Both models were fitted to data before 9 February and used to predict 9--10 February. Validation slightly favoured the constant rate (71.5\% acceptable predictions versus 70.4\% for separate rates). Separate rates are retained because door use may affect airflow and the fitted ratio is well below one. This is a structural choice for Task 3, not evidence of better prediction. The constant-rate result is reported as a sensitivity. A Kalman filter evaluates the likelihood and PyMC's No-U-Turn Sampler draws from the posterior. Four chains each use 1000 tuning and 1000 retained draws. There are no divergences, the maximum $\hat R$ is 1.00394 (close to 1 indicates agreement between chains), and the minimum bulk or tail effective sample size is 1192. These diagnostics support convergence of the sampler.
+\newpage
+\subhead{Posterior estimates (Task 1 continued)}
+The tables report posterior means and 90\% highest-density intervals (HDIs), containing 90\% of posterior probability.
+\begin{tighttable}
+\begin{tabular}{@{}lrr@{\qquad}lrr@{}}\toprule
+\rowcolor{pale} Parameter & Mean & 90\% HDI & Parameter & Mean & 90\% HDI\\\midrule
+$\lambda_0$ & 0.554 & 0.502--0.605 & $g_{\rm pop}$ & 317 & 228--410\\
+$\lambda_0r$ & 0.359 & 0.304--0.416 & $\tau_g$ & 0.450 & 0.241--0.666\\
+$r$ & 0.650 & 0.534--0.767 & $\sigma_y$ & 6.20 & 6.05--6.35\\
+$C_{\rm out}$ & 446.3 & 431.4--461.5 & $\sigma_p$ & 56.36 & 54.97--57.72\\\bottomrule
+\end{tabular}\par\vspace{3pt}
+\begin{tabularx}{\linewidth}{@{}l*{7}{>{\centering\arraybackslash}X}@{}}\toprule
+\rowcolor{pale} Day (Feb.) & 2 & 3 & 4 & 5 & 6 & 9 & 10\\\midrule
+$g_j$ mean & 229 & 315 & 338 & 265 & 173 & 517 & 439\\
+90\% HDI & 171--283 & 268--361 & 276--393 & 223--308 & 138--208 & 453--582 & 344--537\\\bottomrule
+\end{tabularx}\end{tighttable}
+Occupied ventilation is estimated at 65\% of vacant ventilation. The ratio is similar when the six unusual readings are masked ($r=0.655$). The posterior correlation between occupied ventilation and generation on 9 February is 0.873, indicating difficulty in estimating them separately. Simulated 90\% intervals cover 85.6\% of fitting observations and 61.5\% during occupancy. Sampler convergence does not establish that the model describes the room accurately.
+\task{2. Prediction without fitting to the third file}
+\subhead{What information is used from the third file?}
+The Bayesian model predicts the entire period from 11 to 18 February using only the timestamps, binary occupancy labels and first CO$_2$ measurement in the third file. Parameters come from Task 1, with new daily generation rates drawn from the fitted population distribution. The median of 1000 simulated concentrations gives each prediction. No subsequent CO$_2$ or other sensor measurement is used.
+
+To investigate whether additional sensor information improves prediction, a ridge regression model is fitted to the first two files. It predicts the logarithm of CO$_2$ from time of day, temperature, relative humidity, humidity ratio, light and occupancy, including the recent history of temperature, humidity ratio, light and occupancy. All 48 features use only current or earlier readings. Candidate features and penalty weights are compared using validation on 5, 6 and 9--10 February. The selected penalty weight is 100, and standardisation and coefficients are fitted to the first two files. The predicted logarithms are converted back to ppm. In the third file, ridge uses timestamps, occupancy, temperature, relative humidity, humidity ratio and light, including their specified histories. It uses no CO$_2$ readings as inputs, including the first. The measured CO$_2$ values are used to evaluate predictions. Ridge was developed after inspecting third-file errors and exploratory results, so its score is not an independent test. It uses more sensor information than the Bayesian model.
+\subhead{How accurate are the predictions?}
+A predicted concentration $\hat C_i$ is acceptable when $|\hat C_i-Y_i|\leq0.25Y_i$. Both methods are scored on the same 9751 readings after excluding the initial measurement. The Bayesian model gives 5028 acceptable predictions and ridge gives 6020. The constant benchmark is the median vacant CO$_2$ concentration in the first two files.
+\begin{tighttable}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}\toprule
+\rowcolor{pale} Method & Acceptable & MAE (ppm) & 90\% coverage & Recall above 1000\\\midrule
+Constant & 43.75\% & 303.7 & -- & 0.0\%\\
+Bayesian model & 51.56\% & 250.7 & 44.5\% & 31.1\%\\
+Ridge regression & 61.74\% & 210.6 & -- & 27.5\%\\\bottomrule
+\end{tabularx}\end{tighttable}
+Mean absolute error (MAE) is the average absolute difference between predicted and measured CO$_2$. Coverage is the share of measurements inside the model's 90\% prediction intervals. Recall is the share of actual readings above 1000 ppm correctly identified. The low coverage shows that the Bayesian prediction intervals underestimate uncertainty in the third file.
+\subhead{Why do the predictions fail?}
+The Bayesian predictions are acceptable for 44.6\% of occupied readings and 53.4\% of vacant readings. The study reports that the door was mostly open during occupancy in the third file but mostly closed in the first two. Changes in airflow or occupant numbers could explain occupied-period errors. During prolonged vacancy the model predicts CO$_2$ approaching 446 ppm, yet overnight medians in the third file range from 503 to 1366 ppm (435--486 ppm in the first two). CO$_2$ also rises during the vacant weekend. Slower ventilation alone cannot explain a sustained rise above a fixed incoming concentration without a source. Changing incoming air, unrecorded sources or sensor error may contribute. Even ridge regression makes no acceptable predictions on 18 February.
+\subhead{Is the 25\% criterion fair?}
+The criterion measures relative error, but a prediction of 950 ppm for a measured 1200 ppm passes despite missing the 1000 ppm threshold. Ridge scores better but detects fewer exceedances. The criterion also favours short forecasts. Using the latest CO$_2$ and supplied future occupancy, the Bayesian model scores 99.33\% at 15 minutes, but repeating the latest reading scores 99.25\% with lower MAE (21.6 vs 43.0 ppm). A fairer assessment would report MAE by forecast horizon, recall, precision (the share of correct warnings), and interval coverage and width, using comparable inputs.
+\newpage
+\task{3. Minimum increase in ventilation on 9 February}
+\textbf{Under the fitted model, adding 1.13 h$^{-1}$ keeps CO$_2$ below 1000 ppm throughout 9 February in 1831 of 2000 posterior simulations (91.55\%).} This is an estimate for that day, not a real-world guarantee. The room volume is $5.85\times3.50\times3.53=72.28$ m$^3$. Multiplying by the additional rate gives an equivalent airflow of 81.67 m$^3$/h.
+\subhead{How is the minimum calculated?}
+Ridge regression has no ventilation parameter, so the Bayesian physical model is used for the intervention. The actual day is reconstructed rather than a typical day. For each of 2000 posterior parameter draws, a possible concentration trajectory on 9 February is sampled backwards from the Kalman filter, conditional on the historical measurements. Rearranging the Task 1 transition gives the total effective forcing $s_i$ (ppm/h):
+\[
+ s_i=\frac{X_{i+1}-C_{\rm out}-a_i(X_i-C_{\rm out})}{h_i}=g_j o_i+U_i.
+\]
+The additional air-change rate $\delta$ (h$^{-1}$) is added to $\lambda_i$ from the first occupied reading at 08:44:59 until midnight, even when the room subsequently becomes vacant. The reconstructed forcing $s_i$ and incoming concentration $C_{\rm out}$ are held fixed. Earlier concentrations are unchanged and no new disturbances are drawn.
+
+Let $u$ be the elapsed time within an interval and $k$ its ventilation rate after the intervention. With $E=C_{\rm out}+s_i/k$, the concentration is $X(u)=E+(X(0)-E)e^{-ku}$. It moves monotonically towards $E$, so the maximum within each interval occurs at an endpoint. Let $X^\delta(t)$ denote the concentration with additional ventilation and $Y$ all fitting measurements. The objective is
+\[
+\inf\left\{\delta\geq0:\Pr\left(\max_{t\in9\,\mathrm{Feb}} X^\delta(t)<1000\mid Y\right)\geq0.90\right\}.
+\]
+For each of the 2000 reconstructed trajectories, the minimum additional ventilation is estimated by bisection, which repeatedly halves the search interval. Since the required probability is 90\%, the increase must keep CO$_2$ below 1000 ppm throughout the day in at least 1800 trajectories. The estimated increase is approximately 1.125 h$^{-1}$. Rounding upwards to 1.13 h$^{-1}$ and checking the same trajectories gives 1831 successes (91.55\%). This search assumes that the daily maximum does not increase with ventilation. The assumption held for every trajectory on a 0.1 h$^{-1}$ grid from 0 to 5 h$^{-1}$, but is not proved between grid points. The nominal Monte Carlo standard error is 0.62 percentage points assuming independent draws. The result is an estimated minimum, not a certified probability bound.
+\subhead{How sensitive is the result to the assumptions?}
+Masking the six unusual readings reduces the estimate to 1.06 h$^{-1}$. A separately fitted constant-rate model retaining all readings gives 1.28 h$^{-1}$. Raising the reconstructed high concentrations by up to 150 ppm to test sensitivity to sensor error gives 1.47 h$^{-1}$. The forcing $s_i$ is negative in 27.1\% of reconstructed intervals across draws, so it is not simply human generation. The data cannot establish that this forcing or incoming-air CO$_2$ would remain unchanged under increased ventilation. This uncertainty matters more than numerical precision.
+\task{4. Note to the building manager}
+\subhead{What is recommended?}
+On 9 February, CO$_2$ exceeded 1000 ppm for about ten hours. Under similar conditions, trial increased ventilation from the first occupants' arrival (around 08:45) until midnight. The model suggests roughly 82 cubic metres per hour of extra air if it contains about 446 ppm of CO$_2$, as assumed in the calculation. Monitor CO$_2$ throughout the trial.
+\subhead{How certain is this recommendation?}
+About 92 out of 100 simulations of that particular day stayed below 1000 ppm at the suggested setting. Different assumptions about ventilation and unusual readings give different estimates (Figure 1). The model also predicted the following week poorly. The suggested increase is a starting point for a monitored trial, not a verified equipment setting.
+\subhead{Limitations and next steps}
+Actual airflow, occupant numbers and incoming-air CO$_2$ were not measured directly. The analysis cannot determine how much ventilation other days require, whether the existing equipment can supply it, or the effect on energy costs and temperature. Before making permanent changes, measure the airflow and incoming-air CO$_2$ and check the sensor against an independent reference.
+\begin{center}
+\includegraphics[width=0.90\linewidth]{manager_airflow.pdf}\par
+\small Figure 1. Estimated extra fresh air under three of the tested assumptions. These are not confidence limits or fan settings.
+\end{center}
+\end{document}

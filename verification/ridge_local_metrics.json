@@ -1,0 +1,12 @@
+{
+  "model": "ridge_all_100_log",
+  "n": 9751,
+  "acceptable": 6020,
+  "a25": 0.6173725771715721,
+  "mae": 210.608449,
+  "rmse": 321.112101,
+  "actual_exceedances": 1509,
+  "true_positives": 415,
+  "recall": 0.27501656726308815,
+  "precision": 0.3484466834592779
+}

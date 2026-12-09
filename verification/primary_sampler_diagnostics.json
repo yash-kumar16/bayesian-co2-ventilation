@@ -1,0 +1,22 @@
+{
+  "engine": "nuts",
+  "divergences": 0,
+  "max_rhat": 1.00394,
+  "min_bulk_or_tail_ess": 1191.58234,
+  "chains": 4,
+  "draws_per_chain": 1000,
+  "tune": 1000,
+  "screened_parameters": [
+    "lambda_ach",
+    "cout",
+    "g_pop",
+    "sigma_y",
+    "sigma_p",
+    "r_occ",
+    "lambda_occupied",
+    "tau_g",
+    "g_day"
+  ],
+  "passes_screen": true,
+  "max_tree_depth_seen": 7
+}
