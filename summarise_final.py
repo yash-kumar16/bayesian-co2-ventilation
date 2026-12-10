@@ -24,11 +24,11 @@ def main():
     results['ridge']=ridge_metrics(o/'ridge/selected_predictions.csv')
     results['ridge_selection']=json.loads((o/'ridge/selection.json').read_text())
     (o/'summary.json').write_text(json.dumps(results,indent=2))
-    labels=['All readings, separate rates','Six readings masked','All readings, constant rate']
+    labels=['Recommended estimate (all readings)','Six unusual readings excluded','Same rate when occupied or vacant']
     vals=[results[f]['additional_m3_h'] for f in ('primary','masked_sensitivity','shared_sensitivity')]
     fig,ax=plt.subplots(figsize=(7,1.6)); ax.barh(labels,vals,color=['#255966','#a4b7bd','#a4b7bd']); ax.invert_yaxis()
-    ax.set_xlabel('Extra fresh air (m³/h)'); ax.set_xlim(0,max(vals)*1.14)
-    for i,v in enumerate(vals): ax.text(v+1,i,f'{v:.0f}',va='center')
+    ax.set_xlabel('Additional airflow needed (m³/h)'); ax.set_xlim(0,max(vals)*1.14); ax.tick_params(axis='y',labelsize=9,length=0)
+    for i,v in enumerate(vals): ax.text(v+1,i,f'{v:.0f}',va='center',fontweight='bold' if i==0 else 'normal')
     for s in ['top','right','left']: ax.spines[s].set_visible(False)
     ax.grid(axis='x',alpha=.2); ax.set_axisbelow(True); fig.tight_layout(); fig.savefig(o/'manager_airflow.pdf'); plt.close(fig)
     print(json.dumps(results,indent=2))
